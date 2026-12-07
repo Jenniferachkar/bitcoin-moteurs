@@ -67,9 +67,8 @@ Tout est statique. Dans GitHub : Settings > Pages > Deploy from a branch, branch
 - Moteur 2 : une tolérance de 1e-12 avec H = 1e9 passe sous les erreurs d'arrondi et ne converge pas (signalé incomplet).
 - Les deux modèles ignorent les frais de transaction et les délais de propagation.
 
-## Usage d'IA et code réutilisé
+## Code réutilisé
 
-L'assistant Claude (Anthropic) a été utilisé pour l'ensemble du projet : code, tests, site, expériences et rédaction. Le détail est à la fin du rapport.
 Le modèle Bitcoin du moteur 2 suit celui de [pto-selfish-mining](https://github.com/roibarzur/pto-selfish-mining) (licence MIT), qui a servi de référence. Le solveur est différent.
 
 ## Références
