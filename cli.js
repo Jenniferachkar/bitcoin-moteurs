@@ -3,12 +3,12 @@
 //   node cli.js minage --alpha 0.4 --gamma 0.5 --Lmax 80 --H 1e6 --csv politique.csv
 import { writeFileSync } from 'node:fs';
 import { cagnotteCritique } from './src/double-depense.js';
-import { minageOptimal } from './src/minage-optimal.js';
+import { minageAvecControle } from './src/minage-optimal.js';
 import { versJSON, politiqueCSV, resumeCSV } from './src/export.js';
 
 const MOTEURS = {
   'double-depense': { f: cagnotteCritique, options: ['q', 'z', 'delta', 'B', 'horizonMax', 'tempsMaxMs'] },
-  minage: { f: minageOptimal, options: ['alpha', 'gamma', 'Lmax', 'H', 'tol', 'tempsMaxMs'] },
+  minage: { f: minageAvecControle, options: ['alpha', 'gamma', 'Lmax', 'H', 'tol', 'tempsMaxMs'] },
 };
 
 const [nom, ...args] = process.argv.slice(2);

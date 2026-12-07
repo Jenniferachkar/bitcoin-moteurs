@@ -1,6 +1,6 @@
 {
   "name": "bitcoin-moteurs",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Double dépense et minage optimal : deux moteurs de calcul pour Bitcoin",
   "type": "module",
   "private": true,

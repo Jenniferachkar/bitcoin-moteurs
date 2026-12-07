@@ -96,6 +96,14 @@ test('simulation de la politique (graine fixe)', () => {
   assert.ok(Math.abs(R / D - r.revenu) < 3e-3, `simulé ${R / D}, calculé ${r.revenu}`);
 });
 
+test('contrôle de Lmax : même revenu, et écart plus petit quand Lmax augmente', () => {
+  const p = { alpha: 0.4, gamma: 0 };
+  const petit = M.minageAvecControle({ ...p, Lmax: 20 });
+  const grand = M.minageAvecControle({ ...p, Lmax: 80 });
+  assert.equal(grand.revenu, M.minageOptimal({ ...p, Lmax: 80 }).revenu);
+  assert.ok(grand.ecartLmax < petit.ecartLmax);
+});
+
 test('calcul interrompu signalé comme incomplet', () => {
   assert.equal(M.minageOptimal({ alpha: 0.4, gamma: 0.5, Lmax: 20, maxIter: 1 }).statut, 'incomplet');
 });

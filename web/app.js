@@ -28,6 +28,13 @@ function chiffres(beta) {
   return Math.max(2, Math.min(7, Math.floor(-Math.log10(beta))));
 }
 
+// Pareil pour le revenu, avec l'écart obtenu en réduisant Lmax (5 décimales au maximum).
+function decimales(ecart) {
+  if (ecart === null) return 2;
+  if (ecart < 1e-5) return 5;
+  return Math.max(1, Math.floor(-Math.log10(ecart)));
+}
+
 function telecharger(nom, contenu, type) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([contenu], { type }));
@@ -118,25 +125,31 @@ brancher('dd', (r) => {
 }, resumeCSV);
 
 // --- Moteur 2 ---
-brancher('mo', (r) => `<p class="valeur">ρ̂ = ${r.revenu.toFixed(5).replace('.', ',')}</p>
+brancher('mo', (r) => {
+  const d = decimales(r.ecartLmax);
+  const f = (x) => x.toFixed(d).replace('.', ',');
+  return `<p class="valeur">ρ̂ = ${f(r.revenu)}</p>
   <p>Part des blocs acceptés qui revient au mineur (sans unité).</p>
   ${tableau([
     ['Minage honnête α', r.honnete],
-    ['Écart ρ̂ − α', Math.abs(r.ecart) < 1e-12 ? '0' : r.ecart.toFixed(5).replace('.', ',')],
-    ['Stratégie SM1, pour comparer', r.sm1.toFixed(5).replace('.', ',')],
+    ['Écart ρ̂ − α', Math.abs(r.ecart) < 1e-12 ? '0' : f(r.ecart)],
+    ['Stratégie SM1, pour comparer', f(r.sm1)],
   ])}
   <h3>Diagnostics</h3>
   ${tableau([
     ['Méthode', r.methode],
     ['Réglages', `γ = ${r.parametres.gamma}, Lmax = ${r.reglages.Lmax}, H = ${r.reglages.H}, tolérance = ${r.reglages.tol}`],
+    [`Écart sur ρ̂ avec Lmax = ${r.Lcontrole}`, r.ecartLmax === null ? 'non calculé' : court(r.ecartLmax)],
     ["Valeur du problème PTO (avec l'arrêt aléatoire)", r.valeurPTO.toFixed(7).replace('.', ',')],
     ["Nombre d'états", r.nbEtats],
     ['Itérations sur les politiques', r.iterations],
     ['Temps de calcul', duree(r.tempsMs)],
     ['Version du code', r.version],
   ])}
-  <p class="note">ρ̂ est le revenu de la politique trouvée, recalculé sans l'arrêt aléatoire. Pour juger la précision,
-  relancez avec un Lmax et un H plus grands : 1/H n'est pas une borne d'erreur.</p>`, politiqueCSV);
+  <p class="note">ρ̂ est le revenu de la politique trouvée, recalculé sans l'arrêt aléatoire. Le nombre de décimales
+  affichées dépend de l'écart obtenu avec un Lmax plus petit. C'est un indicateur, pas une borne. Pour tester H et la
+  tolérance, relancez avec d'autres valeurs : 1/H n'est pas une borne d'erreur.</p>`;
+}, politiqueCSV);
 
 // --- Carte de la politique ---
 let politique = [];

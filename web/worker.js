@@ -1,8 +1,8 @@
 // Les calculs tournent ici pour ne pas bloquer la page.
 import { cagnotteCritique } from '../src/double-depense.js';
-import { minageOptimal } from '../src/minage-optimal.js';
+import { minageAvecControle } from '../src/minage-optimal.js';
 
-const MOTEURS = { dd: cagnotteCritique, mo: minageOptimal };
+const MOTEURS = { dd: cagnotteCritique, mo: minageAvecControle };
 
 self.onmessage = ({ data }) => {
   try {

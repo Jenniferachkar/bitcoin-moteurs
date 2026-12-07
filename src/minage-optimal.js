@@ -278,6 +278,15 @@ export function minageOptimal({
   };
 }
 
+// Même calcul, puis un second avec un Lmax 25 % plus petit. L'écart entre les deux revenus
+// indique combien de décimales ont un sens. C'est un indicateur, pas une borne.
+export function minageAvecControle(params) {
+  const r = minageOptimal(params);
+  const Lcontrole = Math.max(2, Math.floor(0.75 * r.reglages.Lmax));
+  const c = minageOptimal({ ...params, Lmax: Lcontrole });
+  return { ...r, Lcontrole, ecartLmax: Lcontrole < r.reglages.Lmax ? Math.abs(r.revenu - c.revenu) : null, statutControle: c.statut, tempsControleMs: c.tempsMs };
+}
+
 // Etats réellement visités en partant de (0, 0, irr) avec cette politique.
 export function etatsAtteints(modele, politique) {
   const { alpha, gamma, Lmax } = modele;
