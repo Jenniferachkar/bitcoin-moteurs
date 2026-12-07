@@ -10,7 +10,7 @@ Projet de la majeure FinTech. Deux calculateurs utilisables dans le navigateur :
 - Rapport : [rapport/rapport.pdf](rapport/rapport.pdf)
 - Explication du code pas à pas : [EXPLICATIONS.md](EXPLICATIONS.md)
 
-Contributrice : Jennifer Achkar ([@Jenniferachkar](https://github.com/Jenniferachkar))
+Contributrice : Jennifer El Achkar ([@Jenniferachkar](https://github.com/Jenniferachkar))
 
 ## Installation et lancement
 
@@ -42,7 +42,7 @@ cd rapport && pdflatex rapport.tex && pdflatex rapport.tex
 ```
 
 Chaque CSV contient les paramètres, les réglages, le temps de calcul, la version et le commit du code.
-Les fichiers fournis viennent du commit `48c9081`. La version rendue porte l'étiquette `v1.1.0`.
+Les fichiers fournis viennent du commit `332bee0`. La version rendue porte l'étiquette `v1.1.0`.
 
 ## Organisation
 
@@ -66,6 +66,8 @@ Tout est statique. Dans GitHub : Settings > Pages > Deploy from a branch, branch
 - Moteur 2 : Lmax va de 2 à 150. La précision se juge en faisant varier Lmax, H et la tolérance. L'écart affiché pour un Lmax plus petit est un indicateur, pas une borne démontrée.
 - Moteur 2 : une tolérance de 1e-12 avec H = 1e9 passe sous les erreurs d'arrondi et ne converge pas (signalé incomplet).
 - Les deux modèles ignorent les frais de transaction et les délais de propagation.
+
+Usage d'IA : voir la déclaration à la fin du rapport.
 
 ## Code réutilisé
 
