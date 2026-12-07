@@ -35,13 +35,13 @@ Site en local : `npm run site`, puis http://localhost:8000. Ouvrir `index.html` 
 
 ```bash
 npm run experiences               # CSV dans resultats/, environ une minute
-pip install -r requirements.txt   # la version utilisée est matplotlib 3.11.2
+pip install -r requirements.txt   # matplotlib 3.11.2
 npm run figures                   # figures/
 cd rapport && pdflatex rapport.tex && pdflatex rapport.tex
 ```
 
 Chaque CSV contient les paramètres, les réglages, le temps de calcul, la version et le commit du code.
-Les fichiers fournis viennent du commit `373f9f4`. La version rendue porte l'étiquette `v1.0.0`.
+Les fichiers fournis viennent du commit `48c9081`. La version rendue porte l'étiquette `v1.1.0`.
 
 ## Organisation
 
@@ -60,8 +60,10 @@ Tout est statique. Dans GitHub : Settings > Pages > Deploy from a branch, branch
 ## Limites connues
 
 - Moteur 1 : le calcul s'arrête à un horizon de 60 000 ou après 60 s, et il est alors signalé incomplet. Avec δ = 1e-6 et z = 6, cela arrive à q = 0,49.
+- Moteur 1 : pour un petit q et un grand z (par exemple 0,01 et 250), la probabilité de succès est trop petite pour les flottants. Le calcul est signalé incomplet.
 - Moteur 1 : la borne β ne couvre que la troncature, pas les arrondis.
-- Moteur 2 : Lmax va de 2 à 150. La précision se juge en faisant varier Lmax, H et la tolérance. Il n'y a pas de borne démontrée.
+- Moteur 2 : Lmax va de 2 à 150. La précision se juge en faisant varier Lmax, H et la tolérance. L'écart affiché pour un Lmax plus petit est un indicateur, pas une borne démontrée.
+- Moteur 2 : une tolérance de 1e-12 avec H = 1e9 passe sous les erreurs d'arrondi et ne converge pas (signalé incomplet).
 - Les deux modèles ignorent les frais de transaction et les délais de propagation.
 
 ## Usage d'IA et code réutilisé

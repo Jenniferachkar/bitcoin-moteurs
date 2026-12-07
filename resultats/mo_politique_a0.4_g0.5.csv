@@ -1,5 +1,5 @@
 # moteur,"minage-optimal"
-# version,"1.0.0"
+# version,"1.1.0"
 # methode,"PTO + itération sur les politiques"
 # alpha,"0.4"
 # gamma,"0.5"
@@ -17,7 +17,7 @@
 # sm1,"0.5255672306527281"
 # nbEtats,"22896"
 # iterations,"12"
-# tempsMs,"408.0401650000058"
+# tempsMs,"262.2493190000023"
 a,h,fork,action,atteint
 0,0,irrelevant,wait,1
 0,1,irrelevant,adopt,0

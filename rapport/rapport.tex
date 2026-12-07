@@ -3,7 +3,10 @@
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern,microtype,amsmath,amssymb,booktabs,graphicx,array}
 \usepackage[margin=2.4cm]{geometry}
-\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage[colorlinks,linkcolor=black,citecolor=black,urlcolor=blue!60!black]{hyperref}
+\newcommand{\depot}{https://github.com/Jenniferachkar/bitcoin-moteurs}
+\newcommand{\fichier}[2]{\href{\depot/#1}{\texttt{#2}}}
 \renewcommand{\figurename}{Figure}\renewcommand{\tablename}{Tableau}\renewcommand{\refname}{Références}
 \newcommand{\act}[1]{\textsf{#1}}
 \newcommand{\LM}{L_{\max}}
@@ -16,9 +19,9 @@
 \begin{document}
 \maketitle
 \noindent\begin{tabular}{@{}ll@{}}
-Dépôt & \url{https://github.com/Jenniferachkar/bitcoin-moteurs}\\
-Application & \url{https://jenniferachkar.github.io/bitcoin-moteurs/}\\
-Version & 1.0.0, étiquette Git \texttt{v1.0.0} (résultats calculés avec le commit \texttt{373f9f4})\\
+Code source & \href{https://github.com/Jenniferachkar/bitcoin-moteurs}{github.com/Jenniferachkar/bitcoin-moteurs}\\
+Application & \href{https://jenniferachkar.github.io/bitcoin-moteurs/}{jenniferachkar.github.io/bitcoin-moteurs} (les deux moteurs, un onglet chacun)\\
+Version & 1.1.0, étiquette Git \fichier{tree/v1.1.0}{v1.1.0} (résultats calculés avec le commit \fichier{commit/48c9081}{48c9081})\\
 \end{tabular}
 
 \section{Deux questions différentes}
@@ -109,20 +112,20 @@ Le MDP est résolu par itération sur les politiques, en partant du minage honn�
 
 \textbf{Évaluation d'une politique.} Au lieu d'appeler un solveur creux, le code utilise la structure du modèle. Tant qu'aucun bloc n'est accepté, $a+h$ augmente (ou bien on fait un \act{match}). Dès que des blocs sont acceptés, on arrive forcément dans un état $(k,0,\text{irr})$ ou $(k,1,\text{rel})$. En remontant les antidiagonales, on écrit la valeur de chaque état en fonction de ces $2(\LM+1)$ états de retour. Il reste un petit système linéaire, résolu par pivot de Gauss. Pour $\LM=95$, on passe de 22\,896 inconnues à 192.
 
-\textbf{Revenu affiché.} Une fois la politique trouvée, on oublie l'arrêt aléatoire. On calcule l'espérance de $\sum R$ et de $\sum D$ entre deux passages en $(0,0,\text{irr})$, et $\hat\rho$ est leur rapport (théorème de renouvellement). $\hat\rho$ est donc le vrai revenu de la politique trouvée, aux arrondis près. La valeur du problème PTO est affichée à côté : elle peut être un peu au-dessus ou en dessous.
+\textbf{Revenu affiché.} Une fois la politique trouvée, on oublie l'arrêt aléatoire. On calcule l'espérance de $\sum R$ et de $\sum D$ entre deux passages en $(0,0,\text{irr})$, et $\hat\rho$ est leur rapport (théorème de renouvellement). $\hat\rho$ est donc le vrai revenu de la politique trouvée, aux arrondis près. La valeur du problème PTO est affichée à côté : elle peut être un peu au-dessus ou en dessous. L'application refait aussi le calcul avec un $\LM$ plus petit de 25\,\%, et l'écart obtenu fixe le nombre de décimales affichées (5 au maximum).
 
 \section{Architecture et tests}
 
 Tout le calcul est en JavaScript, sans dépendance. Le site et la ligne de commande importent les mêmes fichiers, donc il n'y a pas deux versions des algorithmes à garder d'accord.
 \begin{itemize}\setlength\itemsep{1pt}
-\item \texttt{src/} : les deux moteurs, l'export et les valeurs publiées ;
-\item \texttt{index.html} et \texttt{web/} : l'interface. Les calculs tournent dans un \emph{Web Worker}, ce qui permet de les arrêter sans bloquer la page ;
-\item \texttt{tests/} et \texttt{experiences/} : 19 tests automatiques, les scripts qui créent les CSV (Node) et les figures (Python).
+\item \fichier{tree/main/src}{src/} : les deux moteurs, l'export et les valeurs publiées ;
+\item \fichier{blob/main/index.html}{index.html} et \fichier{tree/main/web}{web/} : l'interface. Les calculs tournent dans un \emph{Web Worker}, ce qui permet de les arrêter sans bloquer la page ;
+\item \fichier{tree/main/tests}{tests/} et \fichier{tree/main/experiences}{experiences/} : 20 tests automatiques, les scripts qui créent les CSV (Node) et les figures (Python).
 \end{itemize}
 
 Les tests vérifient les domaines d'entrée, les conditions à l'horizon (avec un cas $n=3$, $z=1$ calculable à la main), la somme des probabilités de transition, l'admissibilité des actions et le revenu $\alpha$ du minage honnête (écart inférieur à $10^{-14}$). S'y ajoutent trois contrôles indépendants de la méthode : SM1 doit redonner la formule d'Eyal et Sirer~\cite{es}, le cas $\gamma=1$ doit redonner $\alpha/(1-\alpha)$, et une simulation de 4 millions d'étapes doit redonner le revenu calculé à $3\cdot10^{-3}$ près. Les cas publiés servent de tests de non-régression.
 
-La page \texttt{web/verification.html} refait 17 cas publiés dans le navigateur et les compare aux fichiers calculés avec Node. Sous Chrome, les 17 sont en accord et l'écart relatif toléré est de $10^{-12}$.
+La page \href{https://jenniferachkar.github.io/bitcoin-moteurs/web/verification.html}{\texttt{web/verification.html}} refait 17 cas publiés dans le navigateur et les compare aux fichiers calculés avec Node. Sous Chrome, les 17 sont en accord et l'écart relatif toléré est de $10^{-12}$.
 
 \section{Expériences : double dépense}
 
@@ -147,22 +150,22 @@ $z=6$ & 2705,76 & 102,533 & 19,2293 & 5,69400\\
 
 \textbf{Interprétation.} La cagnotte baisse quand $q$ augmente : l'attaquant réussit plus souvent, donc un montant plus petit suffit à compenser les blocs perdus. Elle monte avec $z$, et surtout pour les petits mineurs. À $q=0{,}10$, passer de 1 à 6 confirmations multiplie la cagnotte par 635. À $q=0{,}40$, le facteur n'est que de 11. Attendre protège donc très bien contre un petit mineur et beaucoup moins contre un gros. Pour $q=0{,}40$ et $z=1$, la cagnotte est même sous une récompense de bloc. Pour un marchand, le bon nombre de confirmations dépend donc du montant de la vente, et il n'y a pas de valeur de $z$ sûre pour tous les montants.
 
-\textbf{Stabilité.} Le tableau~\ref{tab:ddstab} reprend deux cas. La valeur est déjà la même à tous les chiffres affichés quand $\delta=10^{-2}$ : la borne $\beta$ est très pessimiste, et resserrer $\delta$ sert surtout à \emph{prouver} la précision. Pour $(0{,}4;6)$, garantir $10^{-10}$ au lieu de $10^{-2}$ multiplie l'horizon par 4. Le temps passe alors de 1 à 12 ms, et partir directement de $n=5632$ demande 329 ms pour la même valeur.
+\textbf{Stabilité.} Le tableau~\ref{tab:ddstab} reprend deux cas. La valeur est déjà la même à tous les chiffres affichés quand $\delta=10^{-2}$ : la borne $\beta$ est très pessimiste, et resserrer $\delta$ sert surtout à \emph{prouver} la précision. Pour $(0{,}4;6)$, garantir $10^{-10}$ au lieu de $10^{-2}$ multiplie l'horizon par 4. Le temps passe alors de 1 à 15 ms, et partir directement de $n=5632$ demande 283 ms pour la même valeur.
 
 \begin{table}[ht]\centering\small
-\begin{tabular}{@{}llrrrr@{}}
+\begin{tabular}{@{}llrrrrr@{}}
 \toprule
-$(q,z)$ & Réglage & $v_n$ & $\beta$ & Horizon & Inductions\\\midrule
-$(0{,}3;3)$ & $\delta=10^{-2}$ & 4,980391365 & $2{,}9\cdot10^{-7}$ & 256 & 11\\
- & $\delta=10^{-10}$ & 4,980391365 & $1{,}2\cdot10^{-16}$ & 512 & 12\\
- & $\delta=10^{-10}$, départ à $n=4096$ & 4,980391365 & $1{,}9\cdot10^{-151}$ & 4096 & 6\\
-$(0{,}4;6)$ & $\delta=10^{-2}$ & 5,693999152 & $4{,}2\cdot10^{-3}$ & 704 & 12\\
- & $\delta=10^{-6}$ & 5,693999152 & $4{,}8\cdot10^{-9}$ & 1408 & 13\\
- & $\delta=10^{-10}$ & 5,693999152 & $3{,}1\cdot10^{-21}$ & 2816 & 14\\
- & $\delta=10^{-10}$, départ à $n=5632$ & 5,693999152 & $6{,}9\cdot10^{-46}$ & 5632 & 7\\
+$(q,z)$ & Réglage & $v_n$ & $\beta$ & Horizon & Inductions & Temps (ms)\\\midrule
+$(0{,}3;3)$ & $\delta=10^{-2}$ & 4,980391365 & $2{,}9\cdot10^{-7}$ & 256 & 11 & 5,6\\
+ & $\delta=10^{-10}$ & 4,980391365 & $1{,}2\cdot10^{-16}$ & 512 & 12 & 0,6\\
+ & $\delta=10^{-10}$, départ à $n=4096$ & 4,980391365 & $1{,}9\cdot10^{-151}$ & 4096 & 6 & 135\\
+$(0{,}4;6)$ & $\delta=10^{-2}$ & 5,693999152 & $4{,}2\cdot10^{-3}$ & 704 & 12 & 1,3\\
+ & $\delta=10^{-6}$ & 5,693999152 & $4{,}8\cdot10^{-9}$ & 1408 & 13 & 4,3\\
+ & $\delta=10^{-10}$ & 5,693999152 & $3{,}1\cdot10^{-21}$ & 2816 & 14 & 15\\
+ & $\delta=10^{-10}$, départ à $n=5632$ & 5,693999152 & $6{,}9\cdot10^{-46}$ & 5632 & 7 & 283\\
 \bottomrule
 \end{tabular}
-\caption{Stabilité du moteur 1. Les temps sont dans \texttt{resultats/dd\_stabilite.csv}.}\label{tab:ddstab}
+\caption{Stabilité du moteur 1. Chaque temps vient d'une seule exécution, donc les plus petits sont peu fiables (le premier en particulier). Données : \fichier{blob/main/resultats/dd_stabilite.csv}{dd\_stabilite.csv}.}\label{tab:ddstab}
 \end{table}
 
 Relâcher la tolérance interne de $10^{-15}$ à $10^{-2}$ ne change pas le résultat non plus, et économise trois inductions. La boucle de Dinkelbach converge très vite, et chaque doublement de $n$ ajoute au moins une induction qui corrige le reste. On garde quand même $10^{-15}$, parce que le coût est faible et que c'est le critère de l'article.
@@ -215,16 +218,16 @@ Le réseau compte autant que la puissance. Avec $\gamma=1$, le mineur gagne tout
 \textbf{Stabilité.} Les deux couples testés sont $(\alpha,\gamma)=(0{,}4;0)$ et $(0{,}4;0{,}5)$.
 
 \begin{table}[ht]\centering\small
-\begin{tabular}{@{}lrrcrrr@{}}
+\begin{tabular}{@{}lrr@{\qquad}lrr@{\qquad}lrr@{}}
 \toprule
-$\LM$ & $\gamma=0$ & $\gamma=0{,}5$ & \quad & $H$ & $\gamma=0$ & $\gamma=0{,}5$\\\midrule
-20 & 0,4858829 & 0,5722828 & & $10^2$ & 0,4886532 & 0,5690682\\
-40 & 0,4882446 & 0,5725070 & & $10^4$ & 0,4886636 & 0,5724945\\
-80 & 0,4886454 & 0,5725071 & & $10^6$ & 0,4886636 & 0,5725071\\
-120 & 0,4886736 & 0,5725071 & & $10^8$ & 0,4886636 & 0,5725071\\
+$\LM$ & $\gamma=0$ & $\gamma=0{,}5$ & $H$ & $\gamma=0$ & $\gamma=0{,}5$ & Tol. & $\gamma=0$ & $\gamma=0{,}5$\\\midrule
+20 & 0,4858829 & 0,5722828 & $10^2$ & 0,4886532 & 0,5690682 & $10^{-1}$ & 0,4837055 & 0,5680585\\
+40 & 0,4882446 & 0,5725070 & $10^4$ & 0,4886636 & 0,5724945 & $10^{-3}$ & 0,4886636 & 0,5725067\\
+80 & 0,4886454 & 0,5725071 & $10^6$ & 0,4886636 & 0,5725071 & $10^{-5}$ & 0,4886636 & 0,5725071\\
+120 & 0,4886736 & 0,5725071 & $10^8$ & 0,4886636 & 0,5725071 & $10^{-7}$ & 0,4886636 & 0,5725071\\
 \bottomrule
 \end{tabular}
-\caption{Effet de $\LM$ (à gauche, $H=10^6$) et de $H$ (à droite, $\LM=95$) sur $\hat\rho$.}
+\caption{Effet séparé de $\LM$, de $H$ et de la tolérance sur $\hat\rho$. Les réglages fixes sont $\LM=95$, $H=10^6$ et $10^{-5}$.}
 \end{table}
 
 \begin{figure}[ht]\centering
@@ -242,11 +245,11 @@ Le revenu est donc stable, mais pas la politique. Pour $\gamma=0{,}5$, entre $H=
 
 \section{Performances et limites}
 
-Les mesures sont faites avec Node 22 sur un Xeon à 2,3 GHz. Le moteur 1 prend moins de 100 ms sur toute la courbe $0{,}05\le q\le0{,}45$. Le moteur 2 prend environ 0,2 à 0,4 s pour $\LM=95$ dans les cas du tableau de stabilité.
+Les mesures sont faites avec Node 22 sur un Xeon à 2,3 GHz. Le moteur 1 prend moins de 0,2 s par point sur toute la courbe $0{,}05\le q\le0{,}45$. Le moteur 2 prend environ 0,2 à 0,4 s pour $\LM=95$ dans les cas du tableau de stabilité.
 
-\textbf{Moteur 1.} L'horizon nécessaire explose quand $q$ s'approche de $1/2$, car $4pq$ tend vers 1. Le code accepte tout $q$ dans $]0,1/2[$, mais s'arrête à $n=60\,000$ ou à 60 s. Avec $\delta=10^{-6}$ et $z=6$, le calcul aboutit à $q=0{,}48$ et est signalé incomplet à $q=0{,}49$. La dernière valeur est alors affichée avec son $\beta$. Le modèle ignore les délais de propagation, les blocs orphelins et l'ajustement de la difficulté.
+\textbf{Moteur 1.} L'horizon nécessaire explose quand $q$ s'approche de $1/2$, car $4pq$ tend vers 1. Le code accepte tout $q$ dans $]0,1/2[$, mais s'arrête à $n=60\,000$ ou à 60 s. Avec $\delta=10^{-6}$ et $z=6$, le calcul aboutit à $q=0{,}48$ et est signalé incomplet à $q=0{,}49$. La dernière valeur est alors affichée avec son $\beta$. Pour un petit $q$ et un grand $z$ (par exemple $0{,}01$ et 250), la probabilité de succès est trop petite pour les flottants et le calcul est aussi signalé incomplet. Le modèle ignore les délais de propagation, les blocs orphelins et l'ajustement de la difficulté.
 
-\textbf{Moteur 2.} $\LM$ est limité à 150 et le temps à 120 s. Près de $\alpha=1/2$, les branches longues deviennent fréquentes et il faudrait un $\LM$ plus grand. La politique est optimale pour le modèle tronqué, à la tolérance et à $H$ près, et on n'a pas de majorant démontré du vrai revenu optimal. L'option A (Sapirshtein et al.) aurait donné un meilleur encadrement, avec plusieurs MDP à résoudre. Le modèle suppose un seul mineur stratégique et un $\gamma$ constant.
+\textbf{Moteur 2.} $\LM$ est limité à 150 et le temps à 120 s. Une tolérance de $10^{-12}$ avec $H=10^9$ passe sous les erreurs d'arrondi : l'itération ne converge plus et le résultat est signalé incomplet. Près de $\alpha=1/2$, les branches longues deviennent fréquentes et il faudrait un $\LM$ plus grand. La politique est optimale pour le modèle tronqué, à la tolérance et à $H$ près, et on n'a pas de majorant démontré du vrai revenu optimal. L'option A (Sapirshtein et al.) aurait donné un meilleur encadrement, avec plusieurs MDP à résoudre. Le modèle suppose un seul mineur stratégique et un $\gamma$ constant.
 
 \section*{Usage d'outils d'IA et code réutilisé}
 L'assistant Claude (Anthropic) a été utilisé pour l'ensemble du projet : lecture des articles, écriture du code, des tests et du site, exécution des expériences et rédaction de ce rapport. Les résultats ont été contrôlés par comparaison avec les valeurs publiées et par les tests décrits plus haut. Le code des auteurs de PTO~\cite{code} (licence MIT) a été lu : les transitions, les actions admissibles et les conditions à la frontière suivent leur modèle Bitcoin. Le solveur est différent et a été réécrit. Les programmes joints à~\cite{gpm} n'ont pas été utilisés.
