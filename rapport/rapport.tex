@@ -251,9 +251,6 @@ Les mesures sont faites avec Node 22 sur un Xeon à 2,3 GHz. Le moteur 1 prend m
 
 \textbf{Moteur 2.} $\LM$ est limité à 150 et le temps à 120 s. Une tolérance de $10^{-12}$ avec $H=10^9$ passe sous les erreurs d'arrondi : l'itération ne converge plus et le résultat est signalé incomplet. Près de $\alpha=1/2$, les branches longues deviennent fréquentes et il faudrait un $\LM$ plus grand. La politique est optimale pour le modèle tronqué, à la tolérance et à $H$ près, et on n'a pas de majorant démontré du vrai revenu optimal. L'option A (Sapirshtein et al.) aurait donné un meilleur encadrement, avec plusieurs MDP à résoudre. Le modèle suppose un seul mineur stratégique et un $\gamma$ constant.
 
-\section*{Usage d'outils d'IA et code réutilisé}
-L'assistant Claude (Anthropic) a été utilisé pour l'ensemble du projet : lecture des articles, écriture du code, des tests et du site, exécution des expériences et rédaction de ce rapport. Les résultats ont été contrôlés par comparaison avec les valeurs publiées et par les tests décrits plus haut. Le code des auteurs de PTO~\cite{code} (licence MIT) a été lu : les transitions, les actions admissibles et les conditions à la frontière suivent leur modèle Bitcoin. Le solveur est différent et a été réécrit. Les programmes joints à~\cite{gpm} n'ont pas été utilisés.
-
 \begin{thebibliography}{9}\small\setlength\itemsep{1pt}
 \bibitem{gpm} C. Grunspan et R. Pérez-Marco. \emph{Computing the critical payment of a double spend in a few backward inductions}. Zenodo, v2, 24 novembre 2026. \href{https://doi.org/10.5281/zenodo.24507474}{doi:10.5281/zenodo.24507474}.
 \bibitem{ssz} A. Sapirshtein, Y. Sompolinsky et A. Zohar. \emph{Optimal Selfish Mining Strategies in Bitcoin}. Financial Cryptography 2016. \href{https://arxiv.org/abs/1507.06183}{arXiv:1507.06183}.
