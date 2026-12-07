@@ -1,0 +1,261 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,booktabs,graphicx,array}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\renewcommand{\figurename}{Figure}\renewcommand{\tablename}{Tableau}\renewcommand{\refname}{Références}
+\newcommand{\act}[1]{\textsf{#1}}
+\newcommand{\LM}{L_{\max}}
+\DeclareUnicodeCharacter{202F}{\,}
+\frenchspacing\emergencystretch=3em
+\graphicspath{{../figures/}}
+\title{Deux moteurs de calcul pour Bitcoin\\[2pt]\large Double dépense et minage optimal}
+\author{Jennifer Achkar \quad Majeure FinTech}
+\date{Décembre 2026}
+\begin{document}
+\maketitle
+\noindent\begin{tabular}{@{}ll@{}}
+Dépôt & \url{https://github.com/Jenniferachkar/bitcoin-moteurs}\\
+Application & \url{https://jenniferachkar.github.io/bitcoin-moteurs/}\\
+Version & 1.0.0, étiquette Git \texttt{v1.0.0} (résultats calculés avec le commit \texttt{373f9f4})\\
+\end{tabular}
+
+\section{Deux questions différentes}
+
+Les deux moteurs étudient un mineur qui garde des blocs secrets, mais ils ne répondent pas à la même question.
+
+Le premier porte sur \textbf{une seule attaque}. Un attaquant paie un marchand, mine en secret une branche où ce paiement n'existe pas, et la publie si elle devient plus longue après $z$ confirmations. On cherche le montant à partir duquel cette attaque peut rapporter plus que miner honnêtement pendant le même temps. Le modèle est celui de Grunspan et Pérez-Marco~\cite{gpm}.
+
+Le second porte sur une \textbf{politique de minage répétée indéfiniment}. Il n'y a pas de marchand. Le mineur choisit quand publier ses blocs pour augmenter sa part des blocs acceptés. Le modèle est celui de Bar-Zur, Eyal et Tamar~\cite{pto}, dans sa version Bitcoin.
+
+\begin{center}\small
+\begin{tabular}{@{}lp{5.6cm}p{5.6cm}@{}}
+\toprule
+ & Double dépense & Minage optimal\\\midrule
+Durée & une attaque, qui se termine & horizon infini\\
+Objectif & $\inf \mathbb E[L]/P(\text{succès})$ & $\max$ de $\sum R_t/\sum D_t$ à long terme\\
+Résultat & montant, en récompenses de bloc & part des blocs, sans unité\\
+Paramètres & $q$ et $z$ & $\alpha$ et $\gamma$\\
+Difficulté & ajustement ignoré & prise en compte par le dénominateur $D$\\
+Égalité de branches & ne suffit pas, il faut $a>h$ & $\gamma$ décide qui suit la branche\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Les paramètres $q$ et $\alpha$ désignent la même chose, la part de puissance du mineur. En revanche, $\gamma$ n'existe pas dans le premier modèle et $z$ n'existe pas dans le second. On ne peut donc pas comparer directement $v^*$ et $\rho$. Les deux calculs ont quand même un point commun : on optimise un rapport de deux espérances, ce que la programmation dynamique ne sait pas faire directement. Chaque article a sa manière de contourner le problème.
+
+\section{Moteur 1 : cagnotte critique}
+
+\subsection{Le jeu}
+L'état $(a,h)$ donne le nombre de blocs de la branche secrète et le nombre de blocs honnêtes depuis le paiement. On note $p=1-q$. Le paiement vaut 1 et un bloc abandonné coûte $\theta=1/v$. Les actions sont :
+\begin{itemize}\setlength\itemsep{1pt}
+\item \act{Toss} : on continue à miner. On passe en $(a+1,h)$ avec probabilité $q$ et en $(a,h+1)$ avec probabilité $p$, sans gain ;
+\item \act{Crush} : on publie. Possible seulement si $a>h\ge z$, gain 1 et fin de partie ;
+\item \act{Abandon} : on arrête et on perd ses blocs, gain $-\theta a$ et fin de partie.
+\end{itemize}
+Miner est gratuit dans ce jeu. C'est une conséquence de l'identité de Wald : en moyenne, les blocs de la branche secrète remboursent le minage honnête auquel on renonce, sauf ceux qu'on abandonne~\cite[lemme 2.2]{gpm}. Si $P$ est la probabilité de succès et $L$ l'espérance du nombre de blocs abandonnés, le gain vaut $P-\theta L$, et $v^*$ est le plus petit rapport $L/P$ possible.
+
+\subsection{Algorithme}
+À l'horizon $a+h=n$, la partie s'arrête : \act{Crush} si possible, sinon \act{Abandon}. On remonte ensuite les antidiagonales. \act{Crush} rapporte 1, qui est le gain maximal, donc on le choisit dès qu'il est possible. Sinon on compare \act{Toss} et \act{Abandon}, et on prend \act{Toss} en cas d'égalité, comme dans l'article. On calcule $P$ et $L$ de la politique choisie dans la même boucle. En $(0,0)$, la première action \act{Toss} est imposée :
+\[F_n(\theta)=qV(1,0)+pV(0,1).\]
+Sans cette contrainte, abandonner tout de suite donnerait 0 et on ne verrait jamais $F_n$ devenir négatif.
+
+La boucle de Dinkelbach part de $\theta=0$ et remplace $\theta$ par $P/L$. En arithmétique exacte, $\theta$ augmente jusqu'au zéro de $F_n$ puis ne bouge plus. En flottants, l'égalité stricte n'est pas un bon test car les derniers bits peuvent osciller. On s'arrête donc quand $\theta\le(1+10^{-15})\,\theta'$, où $\theta'$ est la valeur précédente. C'est le critère de l'article~\cite[§4]{gpm}, et $10^{-15}$ représente quelques unités sur le dernier bit d'un \texttt{double}.
+
+On commence avec $n=4z+20$, puis on double $n$ en gardant $\theta$, tant que la borne
+\[\beta=\frac{(1+n\theta)\,\varepsilon_n}{q(p-q)\,\theta},\qquad \varepsilon_n=\sqrt{q/p}\,(4pq)^{n/2}\]
+dépasse $\delta$. Seule l'antidiagonale courante est gardée, donc la mémoire est en $O(n)$ et non en $O(n^2)$. Une induction coûte $O(n^2)$ opérations.
+
+\subsection{Ce que la précision veut dire}
+La proposition 3.2 de~\cite{gpm} donne $v_n/(1+\beta)\le v^*\le v_n$, mais \emph{en arithmétique exacte}. Il y a trois sources d'erreur :
+la troncature de l'horizon, bornée par $\beta$ ;
+l'arrêt de la boucle interne ;
+les arrondis, qui ne sont pas contrôlés.
+C'est pourquoi l'application limite la valeur principale à 7 chiffres, et à moins si $\beta$ ne le permet pas. Un $\beta$ de $10^{-21}$ ne veut pas dire que 21 chiffres sont justes.
+
+\section{Moteur 2 : minage optimal par PTO}
+
+\subsection{Le modèle}
+L'état est $(a,h,f)$ : $a$ blocs secrets, $h$ blocs publics depuis la bifurcation, et $f$ le type de fork. \act{irrelevant} veut dire que le dernier bloc vient du mineur, \act{relevant} qu'il vient des honnêtes (on peut encore publier à égalité), et \act{active} que deux branches publiques sont en concurrence. À chaque transition on compte $R$, les blocs du mineur qui sont acceptés, et $D$, tous les blocs acceptés.
+
+\begin{table}[ht]\centering\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Action & Condition & État suivant & Probabilité & $(R,D)$\\\midrule
+\act{adopt} & $h>0$ & $(0,0,\text{irr})$ & 1 & $(0,h)$\\
+\act{override} & $a>h$ & $(a-h-1,0,\text{irr})$ & 1 & $(h+1,h+1)$\\
+\act{match} & $f=\text{rel}$, $h\le a<\LM$ & $(a,h,\text{act})$ & 1 & $(0,0)$\\
+\act{wait}, $f\ne\text{act}$ & $a,h<\LM$ & $(a+1,h,\text{irr})$ & $\alpha$ & $(0,0)$\\
+ & & $(a,h+1,\text{rel})$ & $1-\alpha$ & $(0,0)$\\
+\act{wait}, $f=\text{act}$ & $a,h<\LM$ & $(a+1,h,\text{act})$ & $\alpha$ & $(0,0)$\\
+ & & $(a-h,1,\text{rel})$ & $\gamma(1-\alpha)$ & $(h,h)$\\
+ & & $(a,h+1,\text{rel})$ & $(1-\gamma)(1-\alpha)$ & $(0,0)$\\
+\bottomrule
+\end{tabular}
+\caption{Transitions du modèle Bitcoin. Le modèle est celui de~\cite[§6.1]{pto} ; les cas limites ont été comparés au code des auteurs~\cite{code}.}
+\end{table}
+
+\textbf{Frontière.} Quand $a$ ou $h$ atteint $\LM$, \act{wait} est interdit : le mineur doit publier ou adopter. Il reste toujours au moins une action. Une politique du modèle tronqué peut aussi être jouée dans le modèle complet, donc la troncature ne peut que faire baisser le revenu optimal. On calcule ainsi une valeur par défaut.
+
+\textbf{Revenu.} Le revenu relatif est la limite de $\sum_t R_t/\sum_t D_t$. Ce n'est pas la moyenne des $R_t/D_t$, qui n'a d'ailleurs pas de sens quand $D_t=0$, ce qui est le cas de la plupart des transitions. Économiquement, comme la difficulté s'ajuste pour garder un rythme de blocs constant, la part des blocs acceptés est proportionnelle au revenu par unité de temps une fois la difficulté ajustée. Les frais de transaction et les coûts d'électricité ne sont pas dans le modèle.
+
+\subsection{La méthode}
+PTO ajoute un arrêt aléatoire : après une transition, la partie continue avec probabilité $(1-1/H)^{D}$. Chaque bloc accepté a donc une chance $1/H$ de terminer la partie, et $H$ est à peu près le nombre moyen de blocs acceptés avant la fin. Le dénominateur du rapport devient presque constant, et il suffit de maximiser
+\[\frac1H\,\mathbb E\Big[\sum_t R_t\Big],\]
+qui est un MDP classique. On n'en résout qu'un seul, alors que la dichotomie de Sapirshtein et al.~\cite{ssz} en résout toute une suite.
+
+Le MDP est résolu par itération sur les politiques, en partant du minage honnête. On n'échange une action que si le gain dépasse la tolérance (en nombre de blocs), ce qui évite de boucler entre deux actions équivalentes.
+
+\textbf{Évaluation d'une politique.} Au lieu d'appeler un solveur creux, le code utilise la structure du modèle. Tant qu'aucun bloc n'est accepté, $a+h$ augmente (ou bien on fait un \act{match}). Dès que des blocs sont acceptés, on arrive forcément dans un état $(k,0,\text{irr})$ ou $(k,1,\text{rel})$. En remontant les antidiagonales, on écrit la valeur de chaque état en fonction de ces $2(\LM+1)$ états de retour. Il reste un petit système linéaire, résolu par pivot de Gauss. Pour $\LM=95$, on passe de 22\,896 inconnues à 192.
+
+\textbf{Revenu affiché.} Une fois la politique trouvée, on oublie l'arrêt aléatoire. On calcule l'espérance de $\sum R$ et de $\sum D$ entre deux passages en $(0,0,\text{irr})$, et $\hat\rho$ est leur rapport (théorème de renouvellement). $\hat\rho$ est donc le vrai revenu de la politique trouvée, aux arrondis près. La valeur du problème PTO est affichée à côté : elle peut être un peu au-dessus ou en dessous.
+
+\section{Architecture et tests}
+
+Tout le calcul est en JavaScript, sans dépendance. Le site et la ligne de commande importent les mêmes fichiers, donc il n'y a pas deux versions des algorithmes à garder d'accord.
+\begin{itemize}\setlength\itemsep{1pt}
+\item \texttt{src/} : les deux moteurs, l'export et les valeurs publiées ;
+\item \texttt{index.html} et \texttt{web/} : l'interface. Les calculs tournent dans un \emph{Web Worker}, ce qui permet de les arrêter sans bloquer la page ;
+\item \texttt{tests/} et \texttt{experiences/} : 19 tests automatiques, les scripts qui créent les CSV (Node) et les figures (Python).
+\end{itemize}
+
+Les tests vérifient les domaines d'entrée, les conditions à l'horizon (avec un cas $n=3$, $z=1$ calculable à la main), la somme des probabilités de transition, l'admissibilité des actions et le revenu $\alpha$ du minage honnête (écart inférieur à $10^{-14}$). S'y ajoutent trois contrôles indépendants de la méthode : SM1 doit redonner la formule d'Eyal et Sirer~\cite{es}, le cas $\gamma=1$ doit redonner $\alpha/(1-\alpha)$, et une simulation de 4 millions d'étapes doit redonner le revenu calculé à $3\cdot10^{-3}$ près. Les cas publiés servent de tests de non-régression.
+
+La page \texttt{web/verification.html} refait 17 cas publiés dans le navigateur et les compare aux fichiers calculés avec Node. Sous Chrome, les 17 sont en accord et l'écart relatif toléré est de $10^{-12}$.
+
+\section{Expériences : double dépense}
+
+\textbf{Reproduction.} Les trois valeurs demandées sont retrouvées avec les sept chiffres publiés : 4,263158 pour $(0{,}10;1)$, 4,980391 pour $(0{,}30;3)$ et 5,693999 pour $(0{,}40;6)$. Sept autres valeurs du tableau 1 de~\cite{gpm} sont dans les tests et sont aussi retrouvées.
+
+\begin{table}[ht]\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & $q=0{,}10$ & $q=0{,}20$ & $q=0{,}30$ & $q=0{,}40$\\\midrule
+$z=1$ & 4,26316 & 1,77778 & 0,960784 & 0,522097\\
+$z=3$ & 82,6662 & 14,2583 & 4,98039 & 2,07046\\
+$z=6$ & 2705,76 & 102,533 & 19,2293 & 5,69400\\
+\bottomrule
+\end{tabular}
+\caption{Cagnotte critique en récompenses de bloc, $\delta=10^{-6}$. Les horizons finaux vont de 48 à 2048.}\label{tab:dd}
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=.72\linewidth]{dd_cagnotte.pdf}
+\caption{Cagnotte critique en fonction de $q$ (échelle logarithmique). Les marques sont les 12 cas du tableau~\ref{tab:dd}.}
+\end{figure}
+
+\textbf{Interprétation.} La cagnotte baisse quand $q$ augmente : l'attaquant réussit plus souvent, donc un montant plus petit suffit à compenser les blocs perdus. Elle monte avec $z$, et surtout pour les petits mineurs. À $q=0{,}10$, passer de 1 à 6 confirmations multiplie la cagnotte par 635. À $q=0{,}40$, le facteur n'est que de 11. Attendre protège donc très bien contre un petit mineur et beaucoup moins contre un gros. Pour $q=0{,}40$ et $z=1$, la cagnotte est même sous une récompense de bloc. Pour un marchand, le bon nombre de confirmations dépend donc du montant de la vente, et il n'y a pas de valeur de $z$ sûre pour tous les montants.
+
+\textbf{Stabilité.} Le tableau~\ref{tab:ddstab} reprend deux cas. La valeur est déjà la même à tous les chiffres affichés quand $\delta=10^{-2}$ : la borne $\beta$ est très pessimiste, et resserrer $\delta$ sert surtout à \emph{prouver} la précision. Pour $(0{,}4;6)$, garantir $10^{-10}$ au lieu de $10^{-2}$ multiplie l'horizon par 4. Le temps passe alors de 1 à 12 ms, et partir directement de $n=5632$ demande 329 ms pour la même valeur.
+
+\begin{table}[ht]\centering\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+$(q,z)$ & Réglage & $v_n$ & $\beta$ & Horizon & Inductions\\\midrule
+$(0{,}3;3)$ & $\delta=10^{-2}$ & 4,980391365 & $2{,}9\cdot10^{-7}$ & 256 & 11\\
+ & $\delta=10^{-10}$ & 4,980391365 & $1{,}2\cdot10^{-16}$ & 512 & 12\\
+ & $\delta=10^{-10}$, départ à $n=4096$ & 4,980391365 & $1{,}9\cdot10^{-151}$ & 4096 & 6\\
+$(0{,}4;6)$ & $\delta=10^{-2}$ & 5,693999152 & $4{,}2\cdot10^{-3}$ & 704 & 12\\
+ & $\delta=10^{-6}$ & 5,693999152 & $4{,}8\cdot10^{-9}$ & 1408 & 13\\
+ & $\delta=10^{-10}$ & 5,693999152 & $3{,}1\cdot10^{-21}$ & 2816 & 14\\
+ & $\delta=10^{-10}$, départ à $n=5632$ & 5,693999152 & $6{,}9\cdot10^{-46}$ & 5632 & 7\\
+\bottomrule
+\end{tabular}
+\caption{Stabilité du moteur 1. Les temps sont dans \texttt{resultats/dd\_stabilite.csv}.}\label{tab:ddstab}
+\end{table}
+
+Relâcher la tolérance interne de $10^{-15}$ à $10^{-2}$ ne change pas le résultat non plus, et économise trois inductions. La boucle de Dinkelbach converge très vite, et chaque doublement de $n$ ajoute au moins une induction qui corrige le reste. On garde quand même $10^{-15}$, parce que le coût est faible et que c'est le critère de l'article.
+
+\section{Expériences : minage optimal}
+
+\textbf{Reproduction.} Le tableau 1 de~\cite{pto} donne sept revenus pour $\gamma=0$, $\LM=95$, $H=10^6$ et un seuil de $10^{-5}$. Avec les mêmes réglages, les sept valeurs sont retrouvées aux cinq décimales publiées.
+
+\begin{table}[ht]\centering\small
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+$\alpha$ & 1/3 & 0,35 & 0,375 & 0,4 & 0,425 & 0,45 & 0,475\\\midrule
+Publié & 0,33705 & 0,37077 & 0,42600 & 0,48866 & 0,56809 & 0,66894 & 0,80184\\
+Calculé $\hat\rho$ & 0,337051 & 0,370773 & 0,426003 & 0,488664 & 0,568094 & 0,668941 & 0,801837\\
+\bottomrule
+\end{tabular}
+\caption{Reproduction du tableau 1 de~\cite{pto}.}
+\end{table}
+
+\textbf{Exploration.} Pour les 12 couples, l'incertitude est estimée par le plus grand écart obtenu en changeant un réglage à la fois ($\LM=60$, $H=10^5$, tolérance $10^{-7}$). C'est une estimation, pas une borne démontrée.
+
+\begin{table}[ht]\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & $\alpha=0{,}10$ & $\alpha=0{,}20$ & $\alpha=0{,}30$ & $\alpha=0{,}40$\\\midrule
+$\gamma=0$ & 0,10000 & 0,20000 & 0,30000 & 0,4887 ($9\cdot10^{-5}$)\\
+$\gamma=0{,}5$ & 0,10000 & 0,20000 & 0,32687 ($<10^{-10}$) & 0,57251 ($6\cdot10^{-7}$)\\
+$\gamma=1$ & 0,11111 ($<10^{-10}$) & 0,25000 ($<10^{-10}$) & 0,42857 ($<10^{-10}$) & 0,66667 ($5\cdot10^{-8}$)\\
+\bottomrule
+\end{tabular}
+\caption{Revenu $\hat\rho$ et incertitude estimée, $\LM=95$, $H=10^6$, tolérance $10^{-5}$. Sans parenthèse : la politique trouvée donne exactement $\alpha$.}
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=.72\linewidth]{mo_revenu.pdf}
+\caption{Revenu relatif calculé et droite du minage honnête.}
+\end{figure}
+
+Dans cinq cas sur douze, le gain est nul : le moteur ne trouve rien de mieux que le minage honnête. Dans les sept autres, le gain est bien plus grand que l'incertitude. Le plus petit est de 0,0111 ($\alpha=0{,}10$, $\gamma=1$). Il n'y a donc pas de cas douteux dans la grille. Il y en aurait près du seuil de rentabilité, là où la courbe quitte la droite.
+
+Le réseau compte autant que la puissance. Avec $\gamma=1$, le mineur gagne toutes les égalités et le minage égoïste paie déjà à $\alpha=0{,}10$. Avec $\gamma=0$, il ne paie toujours pas à $0{,}30$. L'optimisation apporte aussi un vrai gain par rapport à SM1 : pour $\alpha=0{,}40$ et $\gamma=0{,}5$, on obtient 0,5725 contre 0,5256.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=.92\linewidth]{mo_politique.pdf}
+\caption{Politique calculée pour $\alpha=0{,}40$ et $\gamma=0{,}5$ ($a$ vertical, $h$ horizontal). Seuls les états atteints depuis $(0,0)$ sont colorés ; la lettre est l'initiale de l'action.}\label{fig:pol}
+\end{figure}
+
+\textbf{Lecture de la politique} (figure~\ref{fig:pol}). Le mineur égalise presque toujours quand il le peut. Surtout, il n'abandonne pas dès qu'il est en retard : en $(3,4)$ il continue, alors que SM1 adopterait. Remplacer cette seule action par \act{adopt} coûte 0,0030 de revenu. Attendre au lieu d'égaliser en $(1,1)$ coûte 0,044. À l'inverse, la case isolée \act{wait} en $(10,2)$ n'a pas de signification : la remplacer par \act{match} change le revenu de $4\cdot10^{-10}$. Ce sont deux actions presque équivalentes, que la tolérance ne départage pas.
+
+\textbf{Stabilité.} Les deux couples testés sont $(\alpha,\gamma)=(0{,}4;0)$ et $(0{,}4;0{,}5)$.
+
+\begin{table}[ht]\centering\small
+\begin{tabular}{@{}lrrcrrr@{}}
+\toprule
+$\LM$ & $\gamma=0$ & $\gamma=0{,}5$ & \quad & $H$ & $\gamma=0$ & $\gamma=0{,}5$\\\midrule
+20 & 0,4858829 & 0,5722828 & & $10^2$ & 0,4886532 & 0,5690682\\
+40 & 0,4882446 & 0,5725070 & & $10^4$ & 0,4886636 & 0,5724945\\
+80 & 0,4886454 & 0,5725071 & & $10^6$ & 0,4886636 & 0,5725071\\
+120 & 0,4886736 & 0,5725071 & & $10^8$ & 0,4886636 & 0,5725071\\
+\bottomrule
+\end{tabular}
+\caption{Effet de $\LM$ (à gauche, $H=10^6$) et de $H$ (à droite, $\LM=95$) sur $\hat\rho$.}
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=.8\linewidth]{mo_stabilite.pdf}
+\caption{Écart au réglage le plus fin, $\alpha=0{,}40$. Les écarts sous $10^{-13}$ ne sont pas tracés.}
+\end{figure}
+
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{$\LM$} est le réglage qui limite la précision pour $\gamma=0$ : entre 80 et 120, le revenu bouge encore de $3\cdot10^{-5}$. Pour $\gamma=0{,}5$, 40 suffit à $10^{-7}$ près.
+\item \textbf{$H$} compte surtout pour $\gamma=0{,}5$. Avec $H=100$, la politique trouvée perd $3{,}4\cdot10^{-3}$. L'erreur n'est pas $1/H$ : pour $\gamma=0$ et $H=100$, elle est de $10^{-5}$ et non de $10^{-2}$. Elle dépend du cas, et il faut la mesurer.
+\item \textbf{La tolérance} n'a pas d'effet visible sous $10^{-3}$ : le revenu bouge de moins de $10^{-6}$. À $10^{-1}$, on perd $5\cdot10^{-3}$ pour $\gamma=0$, et on retombe sur le revenu de SM1.
+\end{itemize}
+
+Le revenu est donc stable, mais pas la politique. Pour $\gamma=0{,}5$, entre $H=10^6$ et $H=10^8$, plus de 2\,300 états atteints changent d'action alors que le revenu ne change que de $2\cdot10^{-8}$. Il s'agit d'états très rarement visités ou d'actions presque équivalentes. Il ne faut donc pas lire la carte case par case loin de l'origine. Pour $\gamma=0$, il n'y a aucune différence entre ces deux réglages. Enfin, pour $\gamma=0{,}5$, le revenu baisse de $10^{-9}$ entre $\LM=80$ et 120, alors qu'il devrait augmenter. Cet écart est plus petit que l'effet de $H$ et de la tolérance.
+
+\section{Performances et limites}
+
+Les mesures sont faites avec Node 22 sur un Xeon à 2,3 GHz. Le moteur 1 prend moins de 100 ms sur toute la courbe $0{,}05\le q\le0{,}45$. Le moteur 2 prend environ 0,2 à 0,4 s pour $\LM=95$ dans les cas du tableau de stabilité.
+
+\textbf{Moteur 1.} L'horizon nécessaire explose quand $q$ s'approche de $1/2$, car $4pq$ tend vers 1. Le code accepte tout $q$ dans $]0,1/2[$, mais s'arrête à $n=60\,000$ ou à 60 s. Avec $\delta=10^{-6}$ et $z=6$, le calcul aboutit à $q=0{,}48$ et est signalé incomplet à $q=0{,}49$. La dernière valeur est alors affichée avec son $\beta$. Le modèle ignore les délais de propagation, les blocs orphelins et l'ajustement de la difficulté.
+
+\textbf{Moteur 2.} $\LM$ est limité à 150 et le temps à 120 s. Près de $\alpha=1/2$, les branches longues deviennent fréquentes et il faudrait un $\LM$ plus grand. La politique est optimale pour le modèle tronqué, à la tolérance et à $H$ près, et on n'a pas de majorant démontré du vrai revenu optimal. L'option A (Sapirshtein et al.) aurait donné un meilleur encadrement, avec plusieurs MDP à résoudre. Le modèle suppose un seul mineur stratégique et un $\gamma$ constant.
+
+\section*{Usage d'outils d'IA et code réutilisé}
+L'assistant Claude (Anthropic) a été utilisé pour l'ensemble du projet : lecture des articles, écriture du code, des tests et du site, exécution des expériences et rédaction de ce rapport. Les résultats ont été contrôlés par comparaison avec les valeurs publiées et par les tests décrits plus haut. Le code des auteurs de PTO~\cite{code} (licence MIT) a été lu : les transitions, les actions admissibles et les conditions à la frontière suivent leur modèle Bitcoin. Le solveur est différent et a été réécrit. Les programmes joints à~\cite{gpm} n'ont pas été utilisés.
+
+\begin{thebibliography}{9}\small\setlength\itemsep{1pt}
+\bibitem{gpm} C. Grunspan et R. Pérez-Marco. \emph{Computing the critical payment of a double spend in a few backward inductions}. Zenodo, v2, 24 novembre 2026. \href{https://doi.org/10.5281/zenodo.24507474}{doi:10.5281/zenodo.24507474}.
+\bibitem{ssz} A. Sapirshtein, Y. Sompolinsky et A. Zohar. \emph{Optimal Selfish Mining Strategies in Bitcoin}. Financial Cryptography 2016. \href{https://arxiv.org/abs/1507.06183}{arXiv:1507.06183}.
+\bibitem{pto} R. Bar-Zur, I. Eyal et A. Tamar. \emph{Efficient MDP Analysis for Selfish-Mining in Blockchains}. AFT 2020, p. 113--131. \href{https://arxiv.org/abs/2007.05614}{arXiv:2007.05614}.
+\bibitem{code} R. Bar-Zur. \emph{pto-selfish-mining}, commit \texttt{89c4086}. \url{https://github.com/roibarzur/pto-selfish-mining}.
+\bibitem{es} I. Eyal et E. G. Sirer. \emph{Majority is not Enough: Bitcoin Mining is Vulnerable}. Financial Cryptography 2014. \href{https://arxiv.org/abs/1311.0243}{arXiv:1311.0243}.
+\end{thebibliography}
+\end{document}
