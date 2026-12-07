@@ -1,0 +1,14 @@
+{
+  "name": "bitcoin-moteurs",
+  "version": "1.0.0",
+  "description": "Double dépense et minage optimal : deux moteurs de calcul pour Bitcoin",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "experiences": "node experiences/lancer.js",
+    "figures": "python3 experiences/figures.py",
+    "site": "python3 -m http.server 8000"
+  }
+}

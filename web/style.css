@@ -1,0 +1,37 @@
+:root { --texte: #1d2733; --gris: #5d6875; --bord: #d5dbe1; --fond: #f5f6f8; --accent: #1f5f99; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fond); color: var(--texte); font: 16px/1.5 system-ui, sans-serif; }
+header, main, footer { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+header { padding-top: 24px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; }
+h2 { font-size: 1.2rem; margin: 0 0 8px; }
+h3 { font-size: 1rem; margin: 20px 0 6px; }
+a { color: var(--accent); }
+.onglets { display: flex; gap: 4px; margin: 18px 0 0; border-bottom: 1px solid var(--bord); }
+.onglets button { border: 0; background: none; padding: 10px 14px; font: inherit; color: var(--gris); cursor: pointer; border-bottom: 3px solid transparent; }
+.onglets button[aria-selected=true] { color: var(--texte); font-weight: 600; border-color: var(--accent); }
+section { background: #fff; border: 1px solid var(--bord); border-top: 0; padding: 20px; }
+form { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px 20px; margin: 16px 0; }
+label { display: block; font-weight: 600; }
+label small { display: block; font-weight: 400; color: var(--gris); }
+input, select { width: 100%; margin-top: 4px; padding: 8px; font: inherit; border: 1px solid #aab4be; border-radius: 4px; background: #fff; }
+.boutons { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+button.action { padding: 9px 16px; font: inherit; border: 1px solid var(--accent); border-radius: 4px; background: #fff; color: var(--accent); cursor: pointer; }
+button.principal { background: var(--accent); color: #fff; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid #f0a830; outline-offset: 1px; }
+.etat { min-height: 1.5em; color: var(--gris); }
+.etat.erreur { color: #a3201d; font-weight: 600; }
+.etat.incomplet { color: #8a5300; font-weight: 600; }
+.valeur { font-size: 1.7rem; font-weight: 600; font-variant-numeric: tabular-nums; margin: 8px 0 0; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--bord); }
+td + td, th + th { text-align: right; }
+.defile { overflow-x: auto; }
+canvas { max-width: 100%; border: 1px solid var(--bord); margin-top: 8px; }
+.legende { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0; }
+.legende i { display: inline-block; width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; border: 1px solid #0003; }
+.carte-options { display: flex; gap: 16px; flex-wrap: wrap; align-items: end; }
+.carte-options label { flex: 0 1 330px; }
+.note { color: var(--gris); font-size: .92rem; }
+footer { padding: 16px; color: var(--gris); font-size: .9rem; }

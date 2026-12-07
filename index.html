@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deux moteurs de calcul pour Bitcoin</title>
+<link rel="stylesheet" href="web/style.css">
+</head>
+<body>
+<header>
+  <h1>Deux moteurs de calcul pour Bitcoin</h1>
+  <div>Tous les calculs se font dans votre navigateur.</div>
+  <div class="onglets" role="tablist">
+    <button role="tab" id="o-dd" aria-controls="dd" aria-selected="true">Double dépense</button>
+    <button role="tab" id="o-mo" aria-controls="mo" aria-selected="false">Minage optimal</button>
+  </div>
+</header>
+<main>
+<section id="dd" role="tabpanel" aria-labelledby="o-dd">
+  <h2>Cagnotte critique d'une double dépense</h2>
+  <p>À partir de quel montant une double dépense unique rapporte-t-elle plus, en moyenne, que le minage honnête ?
+  Le résultat est en récompenses de bloc.</p>
+  <form id="f-dd" novalidate>
+    <label>q <small>part de puissance de l'attaquant, 0 &lt; q &lt; 0,5</small><input name="q" value="0.3" inputmode="decimal"></label>
+    <label>z <small>confirmations demandées, entier ≥ 1</small><input name="z" value="3" inputmode="numeric"></label>
+    <label>δ <small>précision relative de la troncature, &gt; 0</small><input name="delta" value="1e-6"></label>
+    <label>B (facultatif) <small>récompense de bloc en BTC, &gt; 0</small><input name="B" placeholder="ex. 3.125" inputmode="decimal"></label>
+    <div class="boutons">
+      <button class="action principal" type="submit">Calculer</button>
+      <button class="action" type="button" data-role="stop" disabled>Arrêter</button>
+      <button class="action" type="button" data-role="json" disabled>Export JSON</button>
+      <button class="action" type="button" data-role="csv" disabled>Export CSV</button>
+    </div>
+  </form>
+  <div class="etat" role="status"></div>
+  <div class="resultat"></div>
+</section>
+
+<section id="mo" role="tabpanel" aria-labelledby="o-mo" hidden>
+  <h2>Stratégie de minage optimale</h2>
+  <p>Quelle politique de minage égoïste donne la plus grande part des blocs acceptés à long terme ?
+  Méthode PTO de Bar-Zur, Eyal et Tamar, modèle Bitcoin.</p>
+  <form id="f-mo" novalidate>
+    <label>α <small>part de puissance du mineur, 0 &lt; α &lt; 0,5</small><input name="alpha" value="0.4" inputmode="decimal"></label>
+    <label>γ <small>part des honnêtes qui le suit à égalité, de 0 à 1</small><input name="gamma" value="0.5" inputmode="decimal"></label>
+    <label>Lmax <small>longueur maximale de branche, entier de 2 à 150</small><input name="Lmax" value="80" inputmode="numeric"></label>
+    <label>H <small>horizon PTO : nombre moyen de blocs acceptés avant la fin, 1 &lt; H ≤ 1e9</small><input name="H" value="1e6"></label>
+    <label>Tolérance <small>gain minimal (en blocs) pour changer d'action, entre 0 et 1</small><input name="tol" value="1e-5"></label>
+    <div class="boutons">
+      <button class="action principal" type="submit">Calculer</button>
+      <button class="action" type="button" data-role="stop" disabled>Arrêter</button>
+      <button class="action" type="button" data-role="json" disabled>Export JSON</button>
+      <button class="action" type="button" data-role="csv" disabled>Politique en CSV</button>
+    </div>
+  </form>
+  <div class="etat" role="status"></div>
+  <div class="resultat"></div>
+  <div id="carte" hidden>
+    <h3>Carte de la politique</h3>
+    <div class="carte-options">
+      <label>Type de fork
+        <select id="fork">
+          <option value="irrelevant">irrelevant : dernier bloc trouvé par le mineur</option>
+          <option value="relevant" selected>relevant : dernier bloc honnête, match possible</option>
+          <option value="active">active : deux branches publiques à égalité</option>
+        </select></label>
+      <label>Taille affichée <input id="taille" type="number" min="3" max="150" value="12"></label>
+    </div>
+    <div class="legende" id="legende"></div>
+    <canvas id="dessin" width="640" height="640" role="img" aria-label="Carte des actions selon a et h ; le détail est dans l'export CSV"></canvas>
+    <p class="note" id="survol">Passez sur une case pour lire l'état et l'action. Les cases pâles ne sont jamais atteintes depuis (0, 0) avec cette politique.</p>
+  </div>
+</section>
+</main>
+<footer>
+  <a href="web/verification.html">Vérifier les moteurs dans ce navigateur</a> ·
+  <a href="rapport/rapport.pdf">Rapport</a> ·
+  Références : Grunspan et Pérez-Marco (<a href="https://zenodo.org/records/24507474">Zenodo 24507474</a>),
+  Bar-Zur, Eyal et Tamar (<a href="https://arxiv.org/abs/2007.05614">arXiv 2007.05614</a>)
+</footer>
+<script type="module" src="web/app.js"></script>
+</body>
+</html>

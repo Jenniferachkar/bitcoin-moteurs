@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vérification des moteurs</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>Vérification des moteurs</h1><p><a href="../index.html">Retour aux calculateurs</a></p></header>
+<main><section style="border-top:1px solid var(--bord)">
+<p>Les cas publiés sont recalculés ici, dans votre navigateur, puis comparés aux articles et aux fichiers
+<code>resultats/</code> obtenus en local avec Node.</p>
+<p id="bilan" class="etat" role="status">Calcul en cours…</p>
+<div class="defile"><table id="t"><tr><th>Cas</th><th>Publié</th><th>Navigateur</th><th>Écart relatif avec Node</th><th>Accord</th></tr></table></div>
+</section></main>
+<script type="module">
+import { cagnotteCritique } from '../src/double-depense.js';
+import { minageOptimal } from '../src/minage-optimal.js';
+import { TABLEAU_DD, TABLEAU_PTO, REGLAGES_PTO } from '../src/references.js';
+
+async function lireCSV(nom, colonne) {
+  const rep = await fetch(`../resultats/${nom}`);
+  if (!rep.ok) throw new Error(`${nom} introuvable`);
+  const [tete, ...lignes] = (await rep.text()).trim().split('\n').map((l) => l.split(','));
+  return lignes.map((l) => Number(l[tete.indexOf(colonne)]));
+}
+let ok = 0, total = 0;
+async function ligne(cas, publie, calc, arrondi, node) {
+  const ecart = Math.abs(calc / node - 1);
+  const bon = arrondi === publie && ecart < 1e-12;
+  total++; ok += bon;
+  const tr = document.getElementById('t').insertRow();
+  for (const x of [cas, publie, arrondi, ecart.toExponential(1), bon ? 'oui' : 'NON']) tr.insertCell().textContent = x;
+  await new Promise((r) => setTimeout(r));
+}
+const bilan = document.getElementById('bilan');
+try {
+  const dd = await lireCSV('dd_reproduction.csv', 'v');
+  for (const [i, { q, z, v }] of TABLEAU_DD.entries()) {
+    const r = cagnotteCritique({ q, z, delta: 1e-10 });
+    await ligne(`v*, q = ${q}, z = ${z}`, v, r.v, Number(r.v.toPrecision(7)), dd[i]);
+  }
+  const mo = await lireCSV('mo_reproduction.csv', 'revenu');
+  for (const [i, { alpha, rho }] of TABLEAU_PTO.entries()) {
+    const r = minageOptimal({ alpha, ...REGLAGES_PTO });
+    await ligne(`ρ̂, α = ${alpha.toFixed(3)}, γ = 0`, rho, r.revenu, Number(r.revenu.toFixed(5)), mo[i]);
+  }
+  bilan.textContent = `${ok} cas sur ${total} en accord.`;
+  if (ok < total) bilan.className = 'etat erreur';
+} catch (e) {
+  bilan.textContent = `Vérification impossible : ${e.message}`;
+  bilan.className = 'etat erreur';
+}
+</script>
+</body>
+</html>
