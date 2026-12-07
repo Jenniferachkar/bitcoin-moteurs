@@ -8,6 +8,7 @@ Projet de la majeure FinTech. Deux calculateurs utilisables dans le navigateur :
 - Application : https://jenniferachkar.github.io/bitcoin-moteurs/
 - Vérification dans le navigateur : https://jenniferachkar.github.io/bitcoin-moteurs/web/verification.html
 - Rapport : [rapport/rapport.pdf](rapport/rapport.pdf)
+- Explication du code pas à pas : [EXPLICATIONS.md](EXPLICATIONS.md)
 
 Contributrice : Jennifer Achkar ([@Jenniferachkar](https://github.com/Jenniferachkar))
 
