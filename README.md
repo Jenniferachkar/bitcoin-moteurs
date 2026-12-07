@@ -67,7 +67,6 @@ Tout est statique. Dans GitHub : Settings > Pages > Deploy from a branch, branch
 - Moteur 2 : une tolérance de 1e-12 avec H = 1e9 passe sous les erreurs d'arrondi et ne converge pas (signalé incomplet).
 - Les deux modèles ignorent les frais de transaction et les délais de propagation.
 
-Usage d'IA : voir la déclaration à la fin du rapport.
 
 ## Code réutilisé
 
